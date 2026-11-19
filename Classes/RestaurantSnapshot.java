@@ -14,6 +14,7 @@ public final class RestaurantSnapshot {
     private final Map<Integer, Integer> registerLines;
     private final Map<Integer, String> registerNames;
     private final List<String> activeOrderSummaries;
+    private final List<String> pendingOrderSummaries;
     private final double money;
     private final int completedOrders;
     private final double customerSatisfaction;
@@ -34,11 +35,31 @@ public final class RestaurantSnapshot {
         Map<Integer, String> registerNames, List<String> activeOrderSummaries,
         double money, int completedOrders, double customerSatisfaction,
         boolean shiftActive) {
+        this(registerLines, registerNames, activeOrderSummaries, money,
+            completedOrders, customerSatisfaction, shiftActive,
+            List.of());
+    }
+
+    /**
+     * Creates a snapshot including the pending preparation sequence.
+     * @param pendingOrderSummaries pending orders in preparation priority
+     */
+    public RestaurantSnapshot(Map<Integer, Integer> registerLines,
+        Map<Integer, String> registerNames, List<String> activeOrderSummaries,
+        double money, int completedOrders, double customerSatisfaction,
+        boolean shiftActive, List<String> pendingOrderSummaries) {
+        if (registerLines == null || registerNames == null
+            || activeOrderSummaries == null
+            || pendingOrderSummaries == null) {
+            throw new IllegalArgumentException(
+                "Snapshot collections cannot be null");
+        }
         this.registerLines = Collections.unmodifiableMap(
             new LinkedHashMap<>(registerLines));
         this.registerNames = Collections.unmodifiableMap(
             new LinkedHashMap<>(registerNames));
         this.activeOrderSummaries = List.copyOf(activeOrderSummaries);
+        this.pendingOrderSummaries = List.copyOf(pendingOrderSummaries);
         this.money = money;
         this.completedOrders = completedOrders;
         this.customerSatisfaction = customerSatisfaction;
@@ -64,6 +85,20 @@ public final class RestaurantSnapshot {
      */
     public List<String> getActiveOrderSummaries() {
         return activeOrderSummaries;
+    }
+
+    /**
+     * @return pending order summaries in preparation priority (read-only)
+     */
+    public List<String> getPendingOrderSummaries() {
+        return pendingOrderSummaries;
+    }
+
+    /**
+     * @return pending order summaries in preparation priority (read-only)
+     */
+    public List<String> getPendingOrderSequence() {
+        return pendingOrderSummaries;
     }
 
     /**
@@ -108,6 +143,13 @@ public final class RestaurantSnapshot {
         for (Map.Entry<Integer, Integer> e : registerLines.entrySet()) {
             sb.append(String.format("  [%d] %-12s line: %d%n", e.getKey(),
                 registerNames.get(e.getKey()), e.getValue()));
+        }
+        sb.append("Pending orders:\n");
+        if (pendingOrderSummaries.isEmpty()) {
+            sb.append("  (none)\n");
+        }
+        for (String s : pendingOrderSummaries) {
+            sb.append("  ").append(s).append('\n');
         }
         sb.append("Active orders:\n");
         if (activeOrderSummaries.isEmpty()) {

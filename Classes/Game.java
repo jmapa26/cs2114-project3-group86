@@ -162,6 +162,21 @@ public class Game {
     }
 
     /**
+     * Moves the oldest pending order to the back of the pending queue.
+     * The order's status and restaurant statistics remain unchanged.
+     * @return the deferred order
+     * @throws NoSuchElementException if no orders are pending
+     */
+    public Order deferNextOrder() {
+        Order order = pendingOrders.poll();
+        if (order == null) {
+            throw new NoSuchElementException("No orders are pending");
+        }
+        pendingOrders.add(order);
+        return order;
+    }
+
+    /**
      * Serves a prepared order and updates earnings,
      * satisfaction, and completed orders
      * @param orderId
@@ -227,8 +242,13 @@ public class Game {
         for (Order o : activeOrders) {
             summaries.add(o.toString());
         }
+        List<String> pendingSummaries = new ArrayList<>();
+        for (Order o : pendingOrders) {
+            pendingSummaries.add(o.toString());
+        }
         return new RestaurantSnapshot(lines, names, summaries, money,
-            completedOrders, customerSatisfaction, shiftActive);
+            completedOrders, customerSatisfaction, shiftActive,
+            pendingSummaries);
     }
 
     /**
@@ -297,6 +317,17 @@ public class Game {
      */
     public int getActiveOrderCount() {
         return activeOrders.size();
+    }
+
+    /**
+     * @return number of customers currently waiting at every register
+     */
+    public int getWaitingCustomerCount() {
+        int total = 0;
+        for (Register register : registers) {
+            total += register.getLineLength();
+        }
+        return total;
     }
 
     private void requireShift() {

@@ -171,6 +171,39 @@ public class GameTest extends TestCase {
     }
 
     /**
+     * Tests deferNextOrder()
+     */
+    public void testDeferNextOrder() {
+        // Empty pending queue throws NoSuchElementException
+        try {
+            game.deferNextOrder();
+            fail("Expected NoSuchElementException");
+        }
+        catch (NoSuchElementException e) {
+            assertEquals(0, game.getPendingOrderCount());
+        }
+
+        // The oldest order moves behind the other pending orders
+        game.startShift();
+        Order first = placeBurger(1);
+        Order second = placeBurger(2);
+        Order third = placeBurger(3);
+        assertSame(first, game.deferNextOrder());
+        assertEquals(3, game.getPendingOrderCount());
+        assertEquals(OrderStatus.PLACED, first.getStatus());
+        assertEquals(OrderStatus.PLACED, second.getStatus());
+        assertEquals(OrderStatus.PLACED, third.getStatus());
+        assertEquals(0, game.getMoney(), DELTA);
+        assertEquals(0, game.getCompletedOrders());
+        assertEquals(Game.START_SATISFACTION,
+            game.getCustomerSatisfaction(), DELTA);
+
+        assertSame(second, game.prepareNextOrder());
+        assertSame(third, game.prepareNextOrder());
+        assertSame(first, game.prepareNextOrder());
+    }
+
+    /**
      * Tests serveOrder()
      */
     public void testServeOrder() {
@@ -249,6 +282,9 @@ public class GameTest extends TestCase {
         assertEquals(Integer.valueOf(2), snap.getRegisterLines().get(1));
         assertEquals(Integer.valueOf(0), snap.getRegisterLines().get(3));
         assertEquals(1, snap.getActiveOrderSummaries().size());
+        assertEquals(1, snap.getPendingOrderSummaries().size());
+        assertEquals(snap.getPendingOrderSummaries(),
+            snap.getPendingOrderSequence());
         assertTrue(snap.isShiftActive());
 
         // Snapshot can't be modified

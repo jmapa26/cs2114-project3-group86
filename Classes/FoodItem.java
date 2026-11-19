@@ -16,9 +16,9 @@ public class FoodItem {
      * @param preparationTime
      */
     public FoodItem(String name, double price, int preparationTime) {
-        this.name = name;
-        this.price = price;
-        this.preparationTime = preparationTime;
+        setName(name);
+        setPrice(price);
+        setPreparationTime(preparationTime);
     }
 
     /**
@@ -34,6 +34,10 @@ public class FoodItem {
      * @param name
      */
     public void setName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException(
+                "Food item name cannot be empty");
+        }
         this.name = name;
     }
 
@@ -42,6 +46,10 @@ public class FoodItem {
     }
 
     public void setPrice(double price) {
+        if (price < 0 || Double.isNaN(price)
+            || Double.isInfinite(price)) {
+            throw new IllegalArgumentException("Price cannot be negative");
+        }
         this.price = price;
     }
 
@@ -50,6 +58,10 @@ public class FoodItem {
     }
 
     public void setPreparationTime(int preparationTime) {
+        if (preparationTime < 0) {
+            throw new IllegalArgumentException(
+                "Preparation time cannot be negative");
+        }
         this.preparationTime = preparationTime;
     }
 }

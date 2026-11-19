@@ -1,7 +1,13 @@
 import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.lang.reflect.InvocationTargetException;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -22,12 +28,17 @@ import javax.swing.SwingUtilities;
  * @version November 12, 2026
  */
 public class WindowView {
+    private static final int MIN_MESSAGE_HEIGHT = 80;
+    private static final int MAX_MESSAGE_HEIGHT = 240;
+
     private GameController controller;
     private JFrame frame;
     private JTextArea statusArea;
     private JTextArea messageArea;
+    private JScrollPane messageScrollPane;
     private JTextField commandField;
     private JComboBox<Integer> registerSelector;
+    private JButton automaticCustomerButton;
     private String pendingStatus;
     private final StringBuilder pendingMessages = new StringBuilder();
 
@@ -135,7 +146,7 @@ public class WindowView {
         messageArea.setLineWrap(true);
         messageArea.setWrapStyleWord(true);
         messageArea.setText(pendingMessages.toString());
-        JScrollPane messageScrollPane = new JScrollPane(messageArea);
+        messageScrollPane = new JScrollPane(messageArea);
         messageScrollPane.setBorder(
             BorderFactory.createTitledBorder("Messages"));
 
@@ -149,6 +160,12 @@ public class WindowView {
         endButton.addActionListener(
             event -> controller.handleCommand("end"));
         actions.add(endButton);
+
+        automaticCustomerButton = new JButton(
+            automaticCustomerButtonLabel());
+        automaticCustomerButton.addActionListener(
+            event -> controller.handleCommand("autocustomers"));
+        actions.add(automaticCustomerButton);
 
         JButton prepareButton = new JButton("Prepare next order");
         prepareButton.addActionListener(event -> controller.handlePrepare());
@@ -186,7 +203,7 @@ public class WindowView {
 
         commandField = new JTextField();
         commandField.setToolTipText(
-            "For example: order 1 Burger=2, serve 1, upgrade 5, or help");
+            "For example: order 1 Burger=2, prepare, skip, serve 1, upgrade 5, or help");
         commandField.addActionListener(event -> submitCommand());
         JButton sendButton = new JButton("Send command");
         sendButton.addActionListener(event -> submitCommand());
@@ -207,16 +224,64 @@ public class WindowView {
 
         frame = new JFrame("Restaurant Simulator");
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        frame.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent event) {
+                controller.stopAutomaticSimulation();
+            }
+        });
+        frame.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent event) {
+                resizeMessagesSection();
+            }
+        });
         frame.setContentPane(content);
         frame.pack();
+        resizeMessagesSection();
         frame.setLocationByPlatform(true);
         frame.setVisible(true);
+    }
+
+    private void resizeMessagesSection() {
+        if (frame == null || messageScrollPane == null) {
+            return;
+        }
+        Component content = frame.getContentPane();
+        int height = content.getHeight() / 3;
+        height = Math.max(MIN_MESSAGE_HEIGHT,
+            Math.min(MAX_MESSAGE_HEIGHT, height));
+        Dimension preferredSize = messageScrollPane.getPreferredSize();
+        if (preferredSize.height != height) {
+            messageScrollPane.setPreferredSize(new Dimension(
+                preferredSize.width, height));
+            content.revalidate();
+        }
+    }
+
+    /**
+     * Updates the automatic-arrival button to reflect the controller state.
+     * @param enabled whether automatic customer arrivals are enabled
+     */
+    public void setAutomaticCustomerPlacementEnabled(boolean enabled) {
+        updateOnEventThread(() -> {
+            if (automaticCustomerButton != null) {
+                automaticCustomerButton.setText(enabled
+                    ? "Auto arrivals: On" : "Auto arrivals: Off");
+            }
+        });
+    }
+
+    private String automaticCustomerButtonLabel() {
+        return controller.isAutomaticCustomerPlacementEnabled()
+            ? "Auto arrivals: On" : "Auto arrivals: Off";
     }
 
     private void submitCommand() {
         String command = commandField.getText();
         commandField.setText("");
         if ("quit".equalsIgnoreCase(command.trim())) {
+            controller.stopAutomaticSimulation();
             displayMessage("Goodbye!");
             frame.dispose();
         }
