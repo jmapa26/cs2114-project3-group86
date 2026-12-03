@@ -43,7 +43,9 @@ and preparing orders; its command field accepts the other controller commands.
 ### Running the Model Tests
 
 The JUnit 3 tests in `Tests/` construct model objects directly; they do not
-start either view. Run `GameTest`, `GameControllerTest`, `LQueueTest`,
+start either view. `GameControllerTest` uses a small recording view that
+captures controller messages instead of printing them, so command errors can
+be checked without a UI. All 59 tests currently pass. Run `GameTest`, `GameControllerTest`, `LQueueTest`,
 `RegisterTest`, `MenuTest`, `OrderTest`, `CustomerTest`, `FoodItemTest`,
 `LQueueNodeTest`, `RestaurantSnapshotTest`, and `OrderStatusTest` with the
 JUnit runner configured by the course IDE. This repository has no Maven or
@@ -103,7 +105,9 @@ exercise the queues and game rules without opening a UI.
 The custom FIFO queue, multiple register lines, shared order queue, order
 state transitions, and immutable snapshots are implemented and covered by
 model tests, along with shift-controlled automatic customer and order
-generation. Customer patience, cooking-time progression, and difficulty
+generation. A final test pass added queue interleaving, multi-register
+ordering, bad-order, shift-state, and controller command-error tests.
+Customer patience, cooking-time progression, and difficulty
 changes are not implemented.
 
 ### Current Gaps
@@ -157,9 +161,9 @@ reverted work and earlier project-wide use are noted below when known.
 | `LQueue.java` | David Solyom — queue implementation | — |
 | `LQueueNode.java` | David Solyom — queue implementation | Assisted constructor fix |
 | `RestaurantSnapshot.java` | David Solyom — snapshot implementation; added pending preparation sequence | — |
-| `GameTest.java` | David Solyom — JUnit tests, including skip/requeue coverage | — |
-| `GameControllerTest.java` | Rohail Amjad — JUnit controller and simulation tests; reviewed integration behavior | Assisted implementation |
-| `LQueueTest.java` | David Solyom — JUnit tests | — |
+| `GameTest.java` | David Solyom — JUnit tests, including skip/requeue coverage; Rohail Amjad — added interleaving and bad-input test | — |
+| `GameControllerTest.java` | Rohail Amjad — JUnit controller and simulation tests; reviewed integration behavior; added command-error tests | Assisted implementation |
+| `LQueueTest.java` | David Solyom — JUnit tests; Rohail Amjad — added interleaving tests  | — |
 | `RegisterTest.java` | David Solyom — JUnit tests | — |
 | `MenuTest.java` | David Solyom — JUnit tests | — |
 | `OrderTest.java` | David Solyom — JUnit tests | — |
@@ -174,4 +178,7 @@ reverted work and earlier project-wide use are noted below when known.
 GenAI assisted with the `ConsoleView` and `WindowView` implementations, the
 `LQueueNode` constructor fix, and this README update. Copilot also drafted the `CustomerTest`, `FoodItemTest`,
 `LQueueNodeTest`, `RestaurantSnapshotTest`, and `OrderStatusTest` model test
-classes and the associated validation changes.
+classes and the associated validation changes. GenAI also helped draft the
+final test pass: the interleaving and bad-input tests in `LQueueTest` and
+`GameTest`, and the command-error tests in `GameControllerTest`. These were
+run and reviewed before being added.
