@@ -64,6 +64,7 @@ public class ConsoleView {
             if ("quit".equalsIgnoreCase(command.trim())) {
                 controller.stopAutomaticSimulation();
                 displayMessage("Goodbye!");
+                input.close();
                 break;
             }
             controller.handleCommand(command);
