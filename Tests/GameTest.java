@@ -322,4 +322,169 @@ public class GameTest extends TestCase {
             assertEquals(1.50, game.getMoney(), DELTA);
         }
     }
+
+    /**
+     * Tests that customers at different registers stay in their own
+     * FIFO lines while orders share one FIFO preparation queue
+     */
+    public void testInterleavedRegistersAndOrders() {
+        game.startShift();
+        Customer r1a = newCustomer();
+        Customer r2a = newCustomer();
+        Customer r1b = newCustomer();
+        Customer r3a = newCustomer();
+        game.addCustomer(1, r1a);
+        game.addCustomer(2, r2a);
+        game.addCustomer(1, r1b);
+        game.addCustomer(3, r3a);
+        assertEquals(2, game.getRegister(1).getLineLength());
+        assertEquals(1, game.getRegister(2).getLineLength());
+        assertEquals(1, game.getRegister(3).getLineLength());
+
+        Order o1 = game.placeOrder(2, Map.of("Soda", 1));
+        Order o2 = game.placeOrder(1, Map.of("Burger", 1));
+        Order o3 = game.placeOrder(3, Map.of("Fries", 2));
+        Order o4 = game.placeOrder(1, Map.of("Shake", 1));
+
+        // Each register served its own customers in arrival order
+        assertSame(r2a, o1.getCustomer());
+        assertSame(r1a, o2.getCustomer());
+        assertSame(r3a, o3.getCustomer());
+        assertSame(r1b, o4.getCustomer());
+        assertEquals(0, game.getWaitingCustomerCount());
+
+        // Orders are prepared in the order they were placed
+        assertSame(o1, game.prepareNextOrder());
+        assertSame(o2, game.prepareNextOrder());
+        assertSame(o3, game.prepareNextOrder());
+        assertSame(o4, game.prepareNextOrder());
+        assertEquals(0, game.getPendingOrderCount());
+        assertEquals(4, game.getActiveOrderCount());
+    }
+
+    /**
+     * Tests that serving orders out of order works and only counts
+     * each order once
+     */
+    public void testServeOutOfOrderAndTwice() {
+        game.startShift();
+        Order first = placeBurger(1);
+        Order second = placeBurger(2);
+        game.prepareNextOrder();
+        game.prepareNextOrder();
+
+        assertTrue(game.serveOrder(second.getOrderId()));
+        assertFalse(game.serveOrder(second.getOrderId()));
+        assertEquals(1, game.getCompletedOrders());
+        assertEquals(6.50, game.getMoney(), DELTA);
+
+        assertTrue(game.serveOrder(first.getOrderId()));
+        assertEquals(2, game.getCompletedOrders());
+        assertEquals(13.00, game.getMoney(), DELTA);
+        assertEquals(0, game.getActiveOrderCount());
+    }
+
+    /**
+     * Tests that every kind of bad order leaves the customer in line
+     * and the game unchanged
+     */
+    public void testBadOrdersLeaveStateUnchanged() {
+        game.startShift();
+        Customer waiting = newCustomer();
+        game.addCustomer(1, waiting);
+
+        List<Map<String, Integer>> badOrders = List.of(
+            Map.of("Burger", 0),
+            Map.of("Burger", -2),
+            Map.of("Pizza", 1),
+            Map.of("Burger", 1, "Pizza", 1),
+            Map.of());
+        for (Map<String, Integer> bad : badOrders) {
+            try {
+                game.placeOrder(1, bad);
+                fail("Expected IllegalArgumentException for " + bad);
+            }
+            catch (IllegalArgumentException e) {
+                assertEquals(1, game.getRegister(1).getLineLength());
+                assertSame(waiting, game.getRegister(1).peekCustomer());
+                assertEquals(0, game.getPendingOrderCount());
+                assertEquals(0, game.getActiveOrderCount());
+            }
+        }
+
+        // Null order
+        try {
+            game.placeOrder(1, null);
+            fail("Expected IllegalArgumentException");
+        }
+        catch (IllegalArgumentException e) {
+            assertEquals(1, game.getRegister(1).getLineLength());
+        }
+
+        // Valid order to an empty register leaves the other line alone
+        try {
+            game.placeOrder(2, Map.of("Burger", 1));
+            fail("Expected NoSuchElementException");
+        }
+        catch (NoSuchElementException e) {
+            assertEquals(1, game.getRegister(1).getLineLength());
+            assertEquals(0, game.getPendingOrderCount());
+        }
+
+        // Invalid register ID
+        try {
+            game.placeOrder(99, Map.of("Burger", 1));
+            fail("Expected IllegalArgumentException");
+        }
+        catch (IllegalArgumentException e) {
+            assertEquals(1, game.getRegister(1).getLineLength());
+        }
+    }
+
+    /**
+     * Tests that adding customers or placing orders without an active
+     * shift is rejected
+     */
+    public void testActionsRequireActiveShift() {
+        try {
+            game.addCustomer(1, newCustomer());
+            fail("Expected IllegalStateException");
+        }
+        catch (IllegalStateException e) {
+            assertEquals(0, game.getWaitingCustomerCount());
+        }
+        try {
+            game.placeOrder(1, Map.of("Burger", 1));
+            fail("Expected IllegalStateException");
+        }
+        catch (IllegalStateException e) {
+            assertEquals(0, game.getPendingOrderCount());
+        }
+        try {
+            game.addCustomer(1, null);
+            fail("Expected IllegalStateException");
+        }
+        catch (IllegalStateException e) {
+            assertEquals(0, game.getWaitingCustomerCount());
+        }
+    }
+
+    /**
+     * Tests skip mixed with prepare and new orders
+     */
+    public void testSkipInterleavedWithNewOrders() {
+        game.startShift();
+        Order first = placeBurger(1);
+        Order second = placeBurger(2);
+        assertSame(first, game.deferNextOrder());
+        Order third = placeBurger(3);
+
+        // Pending is now: second, first, third
+        assertSame(second, game.prepareNextOrder());
+        assertSame(first, game.deferNextOrder());
+        // Pending is now: third, first
+        assertSame(third, game.prepareNextOrder());
+        assertSame(first, game.prepareNextOrder());
+        assertEquals(OrderStatus.PREPARED, first.getStatus());
+    }
 }
