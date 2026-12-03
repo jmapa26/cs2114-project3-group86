@@ -114,4 +114,66 @@ public class LQueueTest extends TestCase {
         // Empty queue returns 0
         assertEquals(0, new LQueue().size());
     }
+
+    /**
+     * Tests mixed enqueue and dequeue calls keep FIFO order
+     */
+    public void testInterleavedEnqueueDequeue() {
+        Customer c = new Customer(3, "Chloe");
+        queue.enqueue(a);
+        queue.enqueue(b);
+        assertSame(a, queue.dequeue());
+        queue.enqueue(c);
+        assertEquals(2, queue.size());
+        assertSame(b, queue.peek());
+        assertSame(b, queue.dequeue());
+        queue.enqueue(a);
+        assertSame(c, queue.dequeue());
+        assertSame(a, queue.dequeue());
+        assertTrue(queue.isEmpty());
+        assertEquals(0, queue.size());
+    }
+
+    /**
+     * Tests that emptying the queue resets the rear, so later
+     * customers are not lost
+     */
+    public void testDrainThenRefill() {
+        Customer c = new Customer(3, "Chloe");
+        queue.enqueue(a);
+        assertSame(a, queue.dequeue());
+        assertTrue(queue.isEmpty());
+
+        queue.enqueue(b);
+        queue.enqueue(c);
+        assertEquals(2, queue.size());
+        assertSame(b, queue.dequeue());
+        assertSame(c, queue.dequeue());
+        assertTrue(queue.isEmpty());
+    }
+
+    /**
+     * Tests that a failed enqueue or dequeue does not change the queue
+     */
+    public void testFailedOperationsLeaveQueueUnchanged() {
+        queue.enqueue(a);
+        try {
+            queue.enqueue(null);
+            fail("Expected IllegalArgumentException");
+        }
+        catch (IllegalArgumentException e) {
+            assertEquals(1, queue.size());
+            assertSame(a, queue.peek());
+        }
+        queue.dequeue();
+        try {
+            queue.peek();
+            fail("Expected NoSuchElementException");
+        }
+        catch (NoSuchElementException e) {
+            assertEquals(0, queue.size());
+        }
+        queue.enqueue(b);
+        assertSame(b, queue.peek());
+    }
 }
