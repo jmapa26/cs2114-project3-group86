@@ -129,9 +129,14 @@ changes are not implemented.
 3. Run and fix the complete console and GUI gameplay paths, including
    start/stop simulation, register selection, order placement, preparation,
    serving, skip/requeue, and ending a shift. **Owner:** Jacob Mapa.
-4. Complete a final model-test pass for normal and bad-input behavior,
+4. ~~Complete a final model-test pass for normal and bad-input behavior,
    especially queue interleavings, negative `FoodItem` values, and controller
-   command errors. **Owner:** Rohail Amjad.
+   command errors.~~ **Done.** Added interleaving and drain/refill tests to
+   `LQueueTest`; multi-register ordering, bad-order, shift-state, and
+   skip/prepare tests to `GameTest`; and invalid command, bad argument,
+   empty-queue, shift, and upgrade error tests to `GameControllerTest`.
+   Negative `FoodItem` values were already covered in `FoodItemTest`.
+   **Owner:** Rohail Amjad.
 
 ### Stretch Goals and Scope
 
@@ -161,9 +166,9 @@ reverted work and earlier project-wide use are noted below when known.
 | `LQueue.java` | David Solyom — queue implementation | — |
 | `LQueueNode.java` | David Solyom — queue implementation | Assisted constructor fix |
 | `RestaurantSnapshot.java` | David Solyom — snapshot implementation; added pending preparation sequence | — |
-| `GameTest.java` | David Solyom — JUnit tests, including skip/requeue coverage; Rohail Amjad — added interleaving and bad-input test | — |
+| `GameTest.java` | David Solyom — JUnit tests, including skip/requeue coverage; Rohail Amjad — added interleaving and bad-input tests | Assisted implementation |
 | `GameControllerTest.java` | Rohail Amjad — JUnit controller and simulation tests; reviewed integration behavior; added command-error tests | Assisted implementation |
-| `LQueueTest.java` | David Solyom — JUnit tests; Rohail Amjad — added interleaving tests  | — |
+| `LQueueTest.java` | David Solyom — JUnit tests; Rohail Amjad — added interleaving tests  | Assisted implementation |
 | `RegisterTest.java` | David Solyom — JUnit tests | — |
 | `MenuTest.java` | David Solyom — JUnit tests | — |
 | `OrderTest.java` | David Solyom — JUnit tests | — |
